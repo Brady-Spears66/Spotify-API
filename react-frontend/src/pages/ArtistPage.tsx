@@ -13,6 +13,7 @@ import {
 } from "@mui/material";
 import { formatDuration, type Artist } from "../types";
 import { ExplicitSharp } from "@mui/icons-material";
+import { api } from "../spofity";
 
 export const ArtistPage = () => {
   const { id } = useParams();
@@ -31,11 +32,7 @@ export const ArtistPage = () => {
       }
 
       try {
-        const res = await fetch(`http://127.0.0.1:5000/artist/${id}`, {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        });
+        const res = await api(`/artist/${id}`);
 
         if (!res.ok) {
           const errorData = await res.json();
@@ -100,9 +97,6 @@ export const ArtistPage = () => {
             <Typography variant="h4" gutterBottom>
               {artist.name}
             </Typography>
-            <Typography variant="subtitle1" color="grey" sx={{ mb: 1 }}>
-              Popularity: {artist.popularity}
-            </Typography>
             {artist.genres.length > 0 && (
               <Box sx={{ mt: 1 }}>
                 {artist.genres.map((genre) => (
@@ -136,6 +130,19 @@ export const ArtistPage = () => {
                     p: 1,
                   }}
                 >
+                  <Box
+                    component="img"
+                    src={track.albumImage}
+                    alt={`${track.album.name} cover`}
+                    onClick={() => navigate(`/album/${track.album.id}`)}
+                    sx={{
+                      width: 56,
+                      height: 56,
+                      borderRadius: 1,
+                      objectFit: "cover",
+                      cursor: "pointer",
+                    }}
+                  />
                   <Box flex={1}>
                     <Box
                       onClick={() => navigate(`/track/${track.id}`)}

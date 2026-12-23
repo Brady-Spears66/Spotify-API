@@ -13,6 +13,7 @@ import {
 } from "@mui/material";
 import { formatDuration, type Album } from "../types";
 import { ExplicitSharp } from "@mui/icons-material";
+import { api } from "../spofity";
 
 export const AlbumPage = () => {
   const { id } = useParams();
@@ -32,11 +33,7 @@ export const AlbumPage = () => {
       }
 
       try {
-        const res = await fetch(`http://127.0.0.1:5000/album/${id}`, {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        });
+        const res = await api(`/album/${id}`);
 
         if (!res.ok) {
           const errData = await res.json();

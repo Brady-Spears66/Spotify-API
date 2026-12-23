@@ -10,6 +10,7 @@ import {
 } from "@mui/material";
 import type { Artist } from "../types";
 import { useNavigate } from "react-router-dom";
+import { api } from "../spofity";
 
 type TimeRange = "short_term" | "medium_term" | "long_term";
 
@@ -42,11 +43,7 @@ const TopArtistsPage = () => {
     setLoading(true);
     setError(null);
 
-    fetch(`http://127.0.0.1:5000/top-artists?time_range=${timeRange}`, {
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-    })
+    api(`/top-artists?time_range=${timeRange}`)
       .then((res) => res.json())
       .then((data) => {
         if (Array.isArray(data)) {
@@ -200,9 +197,6 @@ const TopArtistsPage = () => {
                     ))}
                   </Box>
                 )}
-                <Typography variant="body2" color="grey">
-                  Followers: {artist.followers.toLocaleString()}
-                </Typography>
               </Box>
             </Stack>
           ))}

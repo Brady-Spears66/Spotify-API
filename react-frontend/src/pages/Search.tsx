@@ -25,6 +25,7 @@ import {
   type Track,
 } from "../types";
 import { useNavigate } from "react-router-dom";
+import { api } from "../spofity";
 
 type SearchCategory = "all" | "artists" | "albums" | "tracks";
 
@@ -100,15 +101,8 @@ const Search = () => {
     setHasSearched(true);
 
     try {
-      const response = await fetch(
-        `http://127.0.0.1:5000/search?q=${encodeURIComponent(
-          searchQuery
-        )}&type=artist,album,track&limit=10`,
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        }
+      const response = await api(
+        `/search?q=${encodeURIComponent(searchQuery)}`
       );
 
       const data = await response.json();
@@ -171,9 +165,6 @@ const Search = () => {
           />
           <Box flex={1}>
             <Typography variant="h6">{artist.name}</Typography>
-            <Typography variant="body2" color="grey">
-              {artist.followers.toLocaleString()} followers
-            </Typography>
             {artist.genres.length > 0 && (
               <Box sx={{ mt: 1 }}>
                 {artist.genres.slice(0, 3).map((genre) => (
@@ -222,7 +213,8 @@ const Search = () => {
           <Box flex={1}>
             <Typography variant="h6">{album.name}</Typography>
             <Typography variant="body2" color="grey">
-              {album.artists.join(", ")} • {album.release_date.split("-")[0]}
+              {album.artists.map((a) => a.name).join(", ")} •{" "}
+              {album.release_date.split("-")[0]}
             </Typography>
             <Typography variant="body2" color="grey">
               {album.album_type} • {album.total_tracks} tracks
@@ -266,7 +258,7 @@ const Search = () => {
               {track.explicit && (
                 <ExplicitSharp sx={{ mr: 1, verticalAlign: "middle" }} />
               )}
-              {track.artists.join(", ")} • {track.album.name}
+              {track.artists.map((a) => a.name).join(", ")} • {track.album.name}
             </Typography>
           </Box>
           <Typography variant="body2" color="grey">

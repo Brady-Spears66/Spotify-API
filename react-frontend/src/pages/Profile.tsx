@@ -10,6 +10,7 @@ import {
 } from "@mui/material";
 import { useNavigate } from "react-router-dom";
 import type { User } from "../types";
+import { api, login, logout as spotifyLogout } from "../spofity";
 
 interface ProfileProps {
   userProfile: User | null;
@@ -28,152 +29,30 @@ const Profile: React.FC<ProfileProps> = ({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Function to refresh access token
-  const refreshAccessToken = async (): Promise<string | null> => {
-    const refreshToken = localStorage.getItem("spotify_refresh_token");
-    if (!refreshToken) return null;
-
-    try {
-      const response = await fetch(
-        `http://127.0.0.1:5000/refresh-access-token?refresh_token=${refreshToken}`
-      );
-
-      if (response.ok) {
-        const tokenData = await response.json();
-        localStorage.setItem("spotify_access_token", tokenData.access_token);
-
-        // Update refresh token if provided
-        if (tokenData.refresh_token) {
-          localStorage.setItem(
-            "spotify_refresh_token",
-            tokenData.refresh_token
-          );
-        }
-
-        return tokenData.access_token;
-      }
-    } catch (error) {
-      console.error("Failed to refresh token:", error);
-    }
-
-    return null;
-  };
-
-  // Function to make authenticated API calls with automatic token refresh
-  const makeAuthenticatedRequest = async (
-    url: string,
-    options: RequestInit = {}
-  ) => {
-    const accessToken = localStorage.getItem("spotify_access_token");
-    const refreshToken = localStorage.getItem("spotify_refresh_token");
-
-    if (!accessToken) {
-      throw new Error("No access token available");
-    }
-
-    const makeRequest = async (token: string) => {
-      return fetch(url, {
-        ...options,
-        headers: {
-          ...options.headers,
-          Authorization: `Bearer ${token}`,
-          "X-Refresh-Token": refreshToken || "", // Include refresh token in header if using server-side refresh
-        },
-      });
-    };
-
-    let response = await makeRequest(accessToken);
-
-    // If we get a 401 and have a refresh token, try to refresh and retry
-    if (response.status === 401 && refreshToken) {
-      const newAccessToken = await refreshAccessToken();
-
-      if (newAccessToken) {
-        response = await makeRequest(newAccessToken);
-      } else {
-        // Refresh failed, force logout
-        logout();
-        throw new Error("Session expired. Please log in again.");
-      }
-    }
-
-    return response;
-  };
-
-  // Function to fetch user profile with error handling
   const fetchUserProfile = async () => {
-    if (!loggedIn) return;
-
     setLoading(true);
     setError(null);
-
-    try {
-      const response = await makeAuthenticatedRequest(
-        "http://127.0.0.1:5000/user-profile"
-      );
-
-      if (response.ok) {
-        const userData = await response.json();
-
-        // Check if response includes new token data (if using server-side refresh)
-        if (userData.new_token_data) {
-          localStorage.setItem(
-            "spotify_access_token",
-            userData.new_token_data.access_token
-          );
-          if (userData.new_token_data.refresh_token) {
-            localStorage.setItem(
-              "spotify_refresh_token",
-              userData.new_token_data.refresh_token
-            );
-          }
-        }
-
-        setUserProfile(userData);
-        localStorage.setItem("userProfile", JSON.stringify(userData));
-      } else {
-        const errorData = await response.json();
-        setError(errorData.error || "Failed to fetch profile");
-      }
-    } catch (err) {
-      console.error("Error fetching profile:", err);
-      setError(err instanceof Error ? err.message : "Failed to fetch profile");
-    } finally {
-      setLoading(false);
-    }
+    const res = await api("/user-profile");
+    const data = await res.json();
+    if (res.ok) setUserProfile(data);
+    else setError(data.error);
+    setLoading(false);
   };
 
-  // Fetch profile when component mounts or login status changes
   useEffect(() => {
-    if (loggedIn && !userProfile) {
-      fetchUserProfile();
-    }
+    if (loggedIn && !userProfile) fetchUserProfile();
   }, [loggedIn, userProfile]);
 
-  const handleLogin = async () => {
-    try {
-      const res = await fetch("http://127.0.0.1:5000/login-url");
-      const data = await res.json();
-      window.location.href = data.url;
-    } catch (error) {
-      setError("Failed to initiate login");
-    }
-  };
+  const handleLogin = login;
 
   const logout = () => {
-    localStorage.removeItem("spotify_access_token");
-    localStorage.removeItem("spotify_refresh_token");
-    localStorage.removeItem("userProfile");
+    spotifyLogout();
     setLoggedIn(false);
     setUserProfile(null);
-    setError(null);
     navigate("/");
   };
 
-  const handleRetry = () => {
-    setError(null);
-    fetchUserProfile();
-  };
+  const handleRetry = fetchUserProfile;
 
   // Show login prompt if user is not logged in
   if (!loggedIn) {

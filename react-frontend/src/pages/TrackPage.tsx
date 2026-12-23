@@ -12,6 +12,7 @@ import {
 } from "@mui/material";
 import { ExplicitSharp } from "@mui/icons-material";
 import { formatDuration, type Track } from "../types";
+import { api } from "../spofity";
 
 export const TrackPage = () => {
   const { id } = useParams();
@@ -31,11 +32,7 @@ export const TrackPage = () => {
       }
 
       try {
-        const res = await fetch(`http://127.0.0.1:5000/track/${id}`, {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        });
+        const res = await api(`/track/${id}`);
 
         if (!res.ok) {
           const errData = await res.json();

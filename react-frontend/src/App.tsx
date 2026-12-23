@@ -13,6 +13,8 @@ import Search from "./pages/Search";
 import { ArtistPage } from "./pages/ArtistPage";
 import { AlbumPage } from "./pages/AlbumPage";
 import { TrackPage } from "./pages/TrackPage";
+import { api } from "./spofity";
+import RequireLogin from "./components/RequireLogin";
 
 function App() {
   // @ts-ignore
@@ -22,37 +24,24 @@ function App() {
     const stored = localStorage.getItem("userProfile");
     return stored ? JSON.parse(stored) : null;
   });
+
   const [loggedIn, setLoggedIn] = useState<boolean>(
-    !!localStorage.getItem("spotify_access_token")
+    !!localStorage.getItem("spotify_refresh_token")
   );
 
-  // Handle token parsing once, here
   useEffect(() => {
-    const query = new URLSearchParams(window.location.search);
-    const accessToken = query.get("access_token");
-    const refreshToken = query.get("refresh_token");
+    const onLogout = () => {
+      setLoggedIn(false);
+      setUserProfile(null);
+    };
+    window.addEventListener("spotify-logout", onLogout);
 
-    if (accessToken && refreshToken) {
-      localStorage.setItem("spotify_access_token", accessToken);
-      localStorage.setItem("spotify_refresh_token", refreshToken);
-      setLoggedIn(true);
-      window.history.replaceState({}, document.title, window.location.pathname);
+    if (localStorage.getItem("spotify_refresh_token")) {
+      api("/user-profile")
+        .then((res) => (res.ok ? res.json() : null))
+        .then(setUserProfile);
     }
-
-    const token = localStorage.getItem("spotify_access_token");
-
-    if (token) {
-      fetch("http://127.0.0.1:5000/user-profile", {
-        headers: { Authorization: `Bearer ${token}` },
-      })
-        .then((res) => res.json())
-        .then((data) => setUserProfile(data))
-        .catch(() => {
-          localStorage.removeItem("spotify_access_token");
-          setLoggedIn(false);
-          setUserProfile(null);
-        });
-    }
+    return () => window.removeEventListener("spotify-logout", onLogout);
   }, []);
 
   return (
@@ -85,12 +74,54 @@ function App() {
         >
           <Routes>
             <Route path="/" element={<Home />} />
-            <Route path="/top-tracks" element={<TopTracks />} />
-            <Route path="/top-artists" element={<TopArtists />} />
-            <Route path="/search" element={<Search />} />
-            <Route path="/artist/:id" element={<ArtistPage />} />
-            <Route path="/album/:id" element={<AlbumPage />} />
-            <Route path="/track/:id" element={<TrackPage />} />
+            <Route
+              path="/top-tracks"
+              element={
+                <RequireLogin loggedIn={loggedIn}>
+                  <TopTracks />
+                </RequireLogin>
+              }
+            />
+            <Route
+              path="/top-artists"
+              element={
+                <RequireLogin loggedIn={loggedIn}>
+                  <TopArtists />
+                </RequireLogin>
+              }
+            />
+            <Route
+              path="/search"
+              element={
+                <RequireLogin loggedIn={loggedIn}>
+                  <Search />
+                </RequireLogin>
+              }
+            />
+            <Route
+              path="/artist/:id"
+              element={
+                <RequireLogin loggedIn={loggedIn}>
+                  <ArtistPage />
+                </RequireLogin>
+              }
+            />
+            <Route
+              path="/album/:id"
+              element={
+                <RequireLogin loggedIn={loggedIn}>
+                  <AlbumPage />
+                </RequireLogin>
+              }
+            />
+            <Route
+              path="/track/:id"
+              element={
+                <RequireLogin loggedIn={loggedIn}>
+                  <TrackPage />
+                </RequireLogin>
+              }
+            />
             <Route
               path="/profile"
               element={
@@ -101,8 +132,7 @@ function App() {
                   setLoggedIn={setLoggedIn}
                 />
               }
-            ></Route>
-            {/* Add other routes here as needed */}
+            />
           </Routes>
         </Container>
       </Box>

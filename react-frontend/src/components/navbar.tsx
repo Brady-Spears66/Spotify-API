@@ -1,4 +1,3 @@
-import * as React from "react";
 import AppBar from "@mui/material/AppBar";
 import Box from "@mui/material/Box";
 import Toolbar from "@mui/material/Toolbar";
@@ -12,6 +11,8 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { Avatar, useTheme } from "@mui/material";
 import spotifyLogo from "../images/Spotify_icon.svg";
 import type { User } from "../types";
+import { useEffect, useState } from "react";
+import { api, login } from "../spofity";
 
 interface NavProps {
   userProfile: User | null;
@@ -30,34 +31,20 @@ const ResponsiveAppBar: React.FC<NavProps> = ({
   const navigate = useNavigate();
   const location = useLocation();
 
-  React.useEffect(() => {
-    const query = new URLSearchParams(window.location.search);
-    const accessTokenFromUrl = query.get("access_token");
-    const refreshTokenFromUrl = query.get("refresh_token");
-    const tokenFromStorage = localStorage.getItem("spotify_access_token");
+  useEffect(() => {
+    const onLogout = () => {
+      setLoggedIn(false);
+      setUserProfile(null);
+    };
+    window.addEventListener("spotify-logout", onLogout);
 
-    if (accessTokenFromUrl && refreshTokenFromUrl) {
-      // Store both tokens
-      localStorage.setItem("spotify_access_token", accessTokenFromUrl);
-      localStorage.setItem("spotify_refresh_token", refreshTokenFromUrl);
+    if (localStorage.getItem("spotify_access_token")) {
       setLoggedIn(true);
-      // Clean up URL
-      window.history.replaceState({}, document.title, window.location.pathname);
-    } else if (tokenFromStorage) {
-      setLoggedIn(true);
+      api("/user-profile")
+        .then((res) => (res.ok ? res.json() : null))
+        .then(setUserProfile);
     }
-    const token = localStorage.getItem("spotify_access_token");
-    fetch("http://127.0.0.1:5000/user-profile", {
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-    })
-      .then((res) => res.json())
-      .then((data) => setUserProfile(data))
-      .catch((err) => {
-        console.error("Failed to fetch user profile", err);
-        setUserProfile(null);
-      });
+    return () => window.removeEventListener("spotify-logout", onLogout);
   }, []);
 
   const backgroundColor = theme.palette.mode === "dark" ? "#101010" : "grey";
@@ -74,15 +61,9 @@ const ResponsiveAppBar: React.FC<NavProps> = ({
     { label: "Search", path: "/search" },
   ];
 
-  const [anchorElNav, setAnchorElNav] = React.useState<null | HTMLElement>(
-    null
-  );
+  const [anchorElNav, setAnchorElNav] = useState<null | HTMLElement>(null);
 
-  const handleLogin = async () => {
-    const res = await fetch("http://127.0.0.1:5000/login-url");
-    const data = await res.json();
-    window.location.href = data.url;
-  };
+  const handleLogin = login;
 
   const getInitials = (name: string | null) => {
     if (!name) return "";
@@ -305,10 +286,30 @@ const ResponsiveAppBar: React.FC<NavProps> = ({
             ) : (
               <Button
                 variant="contained"
-                sx={{ bgcolor: "#1ED760", color: "black" }}
+                size="small"
                 onClick={handleLogin}
+                sx={{
+                  bgcolor: "#1ED760",
+                  color: "black",
+                  fontSize: { xs: "0.7rem", lg: "0.875rem" },
+                  px: { xs: 1.5, lg: 2 },
+                  py: { xs: 0.5, lg: 0.75 },
+                  minWidth: 0,
+                  whiteSpace: "nowrap",
+                }}
               >
-                Login with Spotify
+                <Box
+                  component="span"
+                  sx={{ display: { xs: "inline", sm: "none" } }}
+                >
+                  Login
+                </Box>
+                <Box
+                  component="span"
+                  sx={{ display: { xs: "none", sm: "inline" } }}
+                >
+                  Login with Spotify
+                </Box>
               </Button>
             )}
           </Box>

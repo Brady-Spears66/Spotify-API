@@ -10,6 +10,7 @@ import {
 import type { Track } from "../types";
 import { ExplicitSharp } from "@mui/icons-material";
 import { useNavigate } from "react-router-dom";
+import { api } from "../spofity";
 
 type TimeRange = "short_term" | "medium_term" | "long_term";
 
@@ -42,11 +43,7 @@ const TopTracksPage = () => {
     setLoading(true);
     setError(null);
 
-    fetch(`http://127.0.0.1:5000/top-tracks?time_range=${timeRange}`, {
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-    })
+    api(`/top-tracks?time_range=${timeRange}`)
       .then((res) => res.json())
       .then((data) => {
         if (Array.isArray(data)) {
